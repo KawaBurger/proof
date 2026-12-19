@@ -1,0 +1,39 @@
+[Unit]
+Description=Proof web studio
+Wants=network-online.target proof-runner.service
+After=network-online.target proof-runner.service
+
+[Service]
+User=proof-web
+Group=proof-web
+SupplementaryGroups=proof-ipc
+WorkingDirectory=/opt/proof/current
+EnvironmentFile=/etc/proof/hosts.env
+EnvironmentFile=/etc/proof/web.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --import tsx server/main.ts
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=25s
+StateDirectory=proof
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=-/run/docker.sock -/run/user
+MemoryMax=1250M
+TasksMax=160
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

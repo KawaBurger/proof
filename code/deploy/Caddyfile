@@ -1,0 +1,64 @@
+{
+	admin off
+	log {
+		exclude http.log.access http.log.error
+	}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 20s
+			idle 90s
+		}
+		max_header_size 16KB
+	}
+}
+
+(common) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=2592000"
+	}
+	request_body {
+		max_size 48KB
+	}
+}
+
+{$PROOF_STUDIO_HOST} {
+	import common
+	reverse_proxy 127.0.0.1:4617 {
+		header_up Host 127.0.0.1:4617
+		header_up X-Proof-Client {http.request.remote.host}
+		header_up X-Proof-Site https://{$PROOF_STUDIO_HOST}
+	}
+}
+
+{$PROOF_PREVIEW_HOST} {
+	import common
+	@frame path /i/* /p/* /showcase
+	handle @frame {
+		reverse_proxy 127.0.0.1:4618 {
+			header_up Host 127.0.0.1:4618
+			header_up X-Proof-Client {http.request.remote.host}
+			header_up X-Proof-Site https://{$PROOF_PREVIEW_HOST}
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	respond 404
+}
+
+{$PROOF_APPS_HOST} {
+	import common
+	handle /app/* {
+		reverse_proxy 127.0.0.1:4618 {
+			header_up Host 127.0.0.1:4618
+			header_up X-Proof-Client {http.request.remote.host}
+			header_up X-Proof-Site https://{$PROOF_APPS_HOST}
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	respond 404
+}

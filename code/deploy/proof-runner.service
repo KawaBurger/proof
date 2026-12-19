@@ -1,0 +1,38 @@
+[Unit]
+Description=Proof isolated execution service
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=proof-runner
+Group=proof-ipc
+WorkingDirectory=/opt/proof/current
+RuntimeDirectory=proof-runner
+RuntimeDirectoryMode=0750
+Environment=NODE_ENV=production
+Environment=HOME=/var/empty/proof-runner
+Environment=PROOF_RUNNER_SOCKET=/run/proof-runner/runner.sock
+ExecStart=/bin/sh /opt/proof/current/deploy/runner.sh
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+ProtectSystem=strict
+# Keep the rootless Docker socket visible under /run/user/<uid>. The runner
+# needs to connect to it, not create or replace files in that directory.
+ProtectHome=read-only
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=/home /root -/run/docker.sock -/var/lib/proof -/etc/proof/web.env
+MemoryMax=400M
+TasksMax=64
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

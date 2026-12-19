@@ -1,0 +1,48 @@
+{
+  "name": "proof-studio",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "setup:env": "node scripts/setup-env.mjs",
+    "db:up": "docker compose up -d --wait db",
+    "db:stop": "docker compose stop db",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx server/migrate.ts",
+    "builder:build": "docker build -t proof-react-builder:1 executor",
+    "setup": "npm run setup:env && npm run db:up && npm run builder:build && npm run verifier:build && npm run db:migrate",
+    "typecheck": "tsc --noEmit",
+    "build:web": "vite build web --outDir ../dist/web --emptyOutDir",
+    "build": "npm run typecheck && npm run build:web",
+    "start": "node --env-file-if-exists=.env --import tsx server/main.ts",
+    "dev": "npm run build:web && node --env-file-if-exists=.env --import tsx --watch server/main.ts",
+    "test": "node --import tsx --test experiments/*.test.mjs tests/*.test.ts",
+    "test:integration": "PROOF_TEST_DOCKER=1 node --env-file=.env --import tsx --test --test-concurrency=1 experiments/*.test.mjs tests/*.test.ts",
+    "verifier:build": "docker build -t proof-verifier:1 verifier",
+    "ops": "node --env-file-if-exists=.env --import tsx server/ops.ts",
+    "runner": "node --import tsx server/runner/main.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "ipaddr.js": "2.5.0",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "typebox": "1.3.27",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  },
+  "type": "module"
+}
