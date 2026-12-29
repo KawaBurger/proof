@@ -108,7 +108,7 @@ done
 
 | 服务 | 需要准备什么 |
 | --- | --- |
-| [DeepSeek 控制台](https://platform.deepseek.com/api_keys) | 创建生产专用 API Key，确认余额。项目调用 `deepseek-flash`，保存为 `DEEPSEEK_API_KEY`。[计价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) |
+| [DeepSeek 控制台](https://platform.deepseek.com/api_keys) | 创建生产专用 API Key，保存为 `DEEPSEEK_API_KEY`。确认余额和模型权限。默认使用 `deepseek-flash`，验收规划缺少有效工具调用时用 `deepseek-v4-pro` 重试一次。[计价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) |
 | [百炼北京控制台](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key) | 在华北 2（北京）创建专用 `DASHSCOPE_API_KEY`，授权 `qwen-image-2.1-turbo`。确认服务器实际出口 IP 后可将它加入白名单并限制模型范围。[权限说明](https://help.aliyun.com/zh/model-studio/get-api-key) |
 | Pixabay | 可选。当前可留空，图库搜索关闭，不影响千问生图 |
 | 数据库与证书 | 部署时在实例内创建专用 PostgreSQL 账户、生成随机密码并配置 Caddy，无需另外下单 |

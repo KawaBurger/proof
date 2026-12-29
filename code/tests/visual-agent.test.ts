@@ -9,7 +9,7 @@ import { visualJudge, type VisualInput } from '../server/acceptance/visual-agent
 import {
   deepSeek,
   flash,
-  flashReservation,
+  deepSeekReservation,
   GenerationError,
   type UsageRecord,
 } from '../server/agent/provider.js';
@@ -121,20 +121,22 @@ test('visual transport reserves four bounded images, other sessions still allow 
   const request = body(Array(4).fill(image));
   const stripped = body(Array(4).fill({ ...image, image_url: { url: '' } }));
   assert.equal(
-    flashReservation(request, 'visual'),
+    deepSeekReservation(request, 'visual'),
     (Buffer.byteLength(stripped) + 8192 + 4096) * 2 + 2048 * 8,
   );
-  assert.throws(() => flashReservation(body([image, image], flash.maxTokens)));
-  assert.throws(() => flashReservation(body(Array(5).fill(image)), 'visual'));
+  assert.throws(() => deepSeekReservation(body([image, image], flash.maxTokens)));
+  assert.throws(() => deepSeekReservation(body(Array(5).fill(image)), 'visual'));
   assert.throws(() =>
-    flashReservation(body([{ ...image, image_url: { url: image.image_url.url + 'AAAA' } }]), 'visual'),
+    deepSeekReservation(body([{ ...image, image_url: { url: image.image_url.url + 'AAAA' } }]), 'visual'),
   );
   assert.throws(() =>
-    flashReservation(body([{ ...image, image_url: { url: 'https://example.com' } }]), 'visual'),
+    deepSeekReservation(body([{ ...image, image_url: { url: 'https://example.com' } }]), 'visual'),
   );
-  assert.throws(() => flashReservation(body([{ type: 'text', text: 'x'.repeat(66_000) }, image]), 'visual'));
-  assert.throws(() => flashReservation(body([image], flash.maxTokens), 'visual'));
-  assert.throws(() => flashReservation(body([]), 'visual'));
+  assert.throws(() =>
+    deepSeekReservation(body([{ type: 'text', text: 'x'.repeat(66_000) }, image]), 'visual'),
+  );
+  assert.throws(() => deepSeekReservation(body([image], flash.maxTokens), 'visual'));
+  assert.throws(() => deepSeekReservation(body([]), 'visual'));
 });
 
 test(
@@ -194,7 +196,7 @@ test(
         }),
         [issue],
       );
-      assert.equal(held, flashReservation(sent, 'visual'));
+      assert.equal(held, deepSeekReservation(sent, 'visual'));
       assert.equal(sent.match(/data:image\/webp;base64,/g)?.length, 4);
       assert.deepEqual(
         JSON.parse(sent).tools.map((x: { function: { name: string } }) => x.function.name),

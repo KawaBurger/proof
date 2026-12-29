@@ -8,10 +8,12 @@ import { issueInvite, revokeInvite } from '../server/access.js';
 import { createGenerator } from '../server/agent/generate.js';
 import {
   budgetFailure,
+  charge,
+  planPro,
   deepSeek,
   flash,
-  flashCostMicro,
-  flashReservation,
+  deepSeekCostMicro,
+  deepSeekReservation,
 } from '../server/agent/provider.js';
 import { budgetStatus, reserveCharge, withRunBudget } from '../server/budget.js';
 import { cancelRun, createProject, migrate, startRun } from '../server/db/index.js';
@@ -62,10 +64,10 @@ test('Flash reserves a bounded prompt, one real picture and all output at peak r
     });
   const large = 'data:image/webp;base64,' + 'A'.repeat(400_000);
   const image = { type: 'image_url', image_url: { url: large } };
-  assert.throws(() => flashReservation(request(large)));
-  assert.throws(() => flashReservation(request([image, image])));
-  assert.throws(() => flashReservation(request('文'.repeat(66_000))));
-  const upper = flashReservation(request([image, { type: 'text', text: '文'.repeat(60_000) }]));
+  assert.throws(() => deepSeekReservation(request(large)));
+  assert.throws(() => deepSeekReservation(request([image, image])));
+  assert.throws(() => deepSeekReservation(request('文'.repeat(66_000))));
+  const upper = deepSeekReservation(request([image, { type: 'text', text: '文'.repeat(60_000) }]));
   assert.ok(upper > 180_000 * 2 + 9000 * 8 && upper < 500_000);
   const usage = {
     ...fauxAssistantMessage('x').usage,
@@ -75,10 +77,39 @@ test('Flash reserves a bounded prompt, one real picture and all output at peak r
     output: 3,
     totalTokens: 131,
   };
-  assert.equal(flashCostMicro(usage), 230);
-  assert.equal(flashCostMicro({ ...usage, totalTokens: 0 }), undefined);
-  assert.equal(flashCostMicro({ ...usage, input: -1 }), undefined);
-  assert.equal(flashCostMicro({ ...usage, output: 0, totalTokens: 128 }), undefined);
+  assert.equal(deepSeekCostMicro(usage), 230);
+  assert.equal(deepSeekCostMicro({ ...usage, totalTokens: 0 }), undefined);
+  assert.equal(deepSeekCostMicro({ ...usage, input: -1 }), undefined);
+  assert.equal(deepSeekCostMicro({ ...usage, output: 0, totalTokens: 128 }), undefined);
+});
+
+test('plan recovery uses Pro pricing, with no photos or cross-model reservations', () => {
+  const usage = {
+    ...fauxAssistantMessage('x').usage,
+    input: 100,
+    output: 3,
+    cacheRead: 26,
+    cacheWrite: 2,
+    totalTokens: 131,
+  };
+  assert.equal(deepSeekCostMicro(usage, 'planRetry'), 102 * 9 + 3 * 27 + 8);
+  const usd = charge(usage, new Date('2026-12-21T03:00Z'), planPro).costUsd;
+  assert.ok(Math.abs(usd - (102 * 1.32 + 3 * 3.96 + 26 * 0.044) / 1e6) < 1e-12);
+  const request = (content: unknown) =>
+    JSON.stringify({
+      model: planPro.id,
+      max_tokens: planPro.maxTokens,
+      messages: [{ role: 'user', content }],
+    });
+  const body = request('生成验收条件');
+  assert.equal(
+    deepSeekReservation(body, 'planRetry'),
+    (Buffer.byteLength(body) + 8192) * 9 + planPro.maxTokens * 27,
+  );
+  assert.throws(() => deepSeekReservation(body));
+  assert.throws(() => deepSeekReservation(body, 'visual'));
+  const picture = { type: 'image_url', image_url: { url: 'data:image/webp;base64,AAAA' } };
+  assert.throws(() => deepSeekReservation(request([picture]), 'planRetry'));
 });
 
 test('deployed providers fail closed without a run context, before any HTTP request', async (t) => {
@@ -144,7 +175,7 @@ test(
       }
       // Approximate a longer-than-typical edit and review sequence. The
       // conservative cap is reserved for each call and released only on usage.
-      const maxRequest = flashReservation(
+      const maxRequest = deepSeekReservation(
         JSON.stringify({
           model: flash.id,
           max_tokens: flash.maxTokens,

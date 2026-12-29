@@ -97,6 +97,7 @@ tests/image-providers.test.ts
 tests/image-tools.test.ts
 tests/isolated-db.ts
 tests/navigation.test.ts
+tests/planner-format.test.ts
 tests/qwen-price-ui.test.ts
 tests/readout.test.ts
 tests/recovery.test.ts
